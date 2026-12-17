@@ -88,6 +88,7 @@ header,main,footer,dialog,#toast{display:none!important}
 <script>
 const KEY='mensetsu_portal_v1';
 const EVALS=['指示理解・報連相','現場での日本語・声かけ','介護基礎・生活支援意識','協調性・就労意欲'];
+const SCORED=2; // スコアを付けるのは①②のみ
 const CHECKS=['指示を復唱して確認できる','分からないときに質問・報告できる','利用者への声かけが丁寧','介護の仕事を選んだ理由を説明できる','夜勤・シフト勤務を理解している','長く働く意欲と生活の見通しがある'];
 const FIELDS=[['kana','氏名（カタカナ）'],['en','氏名（英字）'],['age','年齢'],['sex','性別'],['from','出身地'],['lang','日本語/試験資格'],['exp','介護経験/事前研修']];
 const $=s=>document.querySelector(s);
@@ -138,7 +139,7 @@ function render(){
   <dl>${FIELDS.map(([k,l])=>`<dt>${l}</dt><dd>${E(c[k]||'-')}</dd>`).join('')}</dl>
   <h2>育成担当者からの推薦ポイント</h2><ul>${c.points.map(p=>`<li>${E(p)}</li>`).join('')||'<li>未入力</li>'}</ul></section>
  <section><h2>自己紹介動画・提出書類</h2><div class="row">${c.docs.map((d,i)=>`<button data-doc="${i}">${d.type==='video'?'🎬':'📄'} ${E(d.title||'無題')}${d.local&&!d.url?(files.has(d.local)?'（一時）':'（要再追加）'):''}</button>`).join('')||'未登録'}</div>${dropZone()}
-  <h2 style="margin-top:18px">事前適性・現場理解度サマリー</h2>${c.evals.map((v,i)=>`<div>${'①②③④'[i]} ${EVALS[i]}　<b>${v.score}/5</b><div class="bar" aria-hidden="true">${[1,2,3,4,5].map(n=>`<i class="${n<=v.score?'on':''}"></i>`).join('')}</div><p class="note">${E(v.comment)}</p></div>`).join('')}</section>
+  <h2 style="margin-top:18px">事前適性・現場理解度サマリー</h2>${c.evals.map((v,i)=>`<div>${'①②③④'[i]} ${EVALS[i]}${i<SCORED?`　<b>${v.score}/5</b><div class="bar" aria-hidden="true">${[1,2,3,4,5].map(n=>`<i class="${n<=v.score?'on':''}"></i>`).join('')}</div>`:''}<p class="note">${E(v.comment)}</p></div>`).join('')}</section>
  <section style="grid-column:1/-1"><h2>面接官用 確認チェックリスト・所見メモ</h2>
   ${CHECKS.map((q,i)=>`<fieldset><legend>${q}</legend><span>${['◎','〇','△'].map(m=>`<label><input type="radio" name="c${i}" value="${m}" data-check="${i}" ${c.checks[i]===m?'checked':''}> ${m}</label>`).join('')}</span></fieldset>`).join('')}
   <p><label>総合判定<select id="verdict">${['','採用推奨','保留・再確認','見送り'].map(v=>`<option value="${v}" ${c.verdict===v?'selected':''}>${v||'未判定'}</option>`).join('')}</select></label></p>
@@ -184,7 +185,7 @@ function openEditor(c){
  ${FIELDS.map(([k,l])=>`<label>${l}<input name="${k}" value="${E(c[k])}" ${k==='kana'?'required':''}></label>`).join('')}
  <label>推薦ポイント（改行区切り）<textarea name="points" rows="4">${E(c.points.join('\n'))}</textarea></label>
  <h2>動画・PDF</h2><div id="docs">${c.docs.map(docRow).join('')}</div>${dropZone()}<button type="button" data-act="adddoc">＋ 行を追加</button>
- <h2 style="margin-top:14px">事前評価</h2>${c.evals.map((v,i)=>`<label>${EVALS[i]}（スコア）<select name="s${i}">${[1,2,3,4,5].map(n=>`<option ${n===v.score?'selected':''}>${n}</option>`).join('')}</select></label><label>コメント<textarea name="m${i}" rows="2">${E(v.comment)}</textarea></label>`).join('')}
+ <h2 style="margin-top:14px">事前評価</h2>${c.evals.map((v,i)=>`${i<SCORED?`<label>${EVALS[i]}（スコア）<select name="s${i}">${[1,2,3,4,5].map(n=>`<option ${n===v.score?'selected':''}>${n}</option>`).join('')}</select></label>`:''}<label>${i<SCORED?'':EVALS[i]+'の'}コメント<textarea name="m${i}" rows="2">${E(v.comment)}</textarea></label>`).join('')}
  <div class="row"><button class="pri">保存する</button><button type="button" data-act="close">キャンセル</button></div>`;
  showPhoto();
  $('#editor').showModal();
@@ -314,7 +315,7 @@ function buildPrint(){
  <section>${c.photo?`<img class="face" src="${c.photo}" alt="顔写真">`:''}<h2>基本プロフィール</h2><div class="two">${FIELDS.map(([k,l])=>`<div><b>${l}</b>：${E(c[k]||'-')}</div>`).join('')}</div></section>
  <section><h2>育成担当者からの推薦ポイント</h2><ul>${c.points.map(p=>`<li>${E(p)}</li>`).join('')||'<li>未入力</li>'}</ul></section>
  <section><h2>自己紹介動画・提出書類</h2><ul>${docs||'<li>未登録</li>'}</ul></section>
- <section><h2>事前適性・現場理解度サマリー</h2><div class="two">${c.evals.map((v,i)=>`<div>${EVALS[i]} <b>${v.score}/5</b><div class="bar">${[1,2,3,4,5].map(n=>`<i class="${n<=v.score?'on':''}"></i>`).join('')}</div><small>${E(v.comment)}</small></div>`).join('')}</div></section>
+ <section><h2>事前適性・現場理解度サマリー</h2><div class="two">${c.evals.map((v,i)=>`<div>${EVALS[i]}${i<SCORED?` <b>${v.score}/5</b><div class="bar">${[1,2,3,4,5].map(n=>`<i class="${n<=v.score?'on':''}"></i>`).join('')}</div>`:'<br>'}<small>${E(v.comment)}</small></div>`).join('')}</div></section>
  <section><h2>確認チェックリスト</h2><table>${CHECKS.map((q,i)=>`<tr><td>${q}</td><td>${E(c.checks[i]||'未評価')}</td></tr>`).join('')}</table></section>
  <section><h2>総合判定：${E(c.verdict||'未判定')}</h2><p class="memo">${E(c.memo||'（所見なし）')}</p></section>`;
 }
@@ -325,8 +326,8 @@ $('#pdf').onclick=()=>window.print();
 const LABELS={'氏名(カタカナ)':'kana','氏名(英字)':'en','年齢':'age','性別':'sex','出身地':'from','日本語/試験資格':'lang','介護経験/事前研修':'exp','推薦ポイント':'points'};
 [0,1,2,3].forEach(i=>{LABELS[`事前評価${i+1}スコア`]='s'+i;LABELS[`事前評価${i+1}コメント`]='m'+i;});
 const PROMPT=`添付のPDF書類から情報を抽出し、上記の定型フォーマットのみで出力してください。推測や補完はせず、記載がない項目は空欄にしてください。`;
-const FORMAT=['氏名（カタカナ）：','氏名（英字）：','年齢：','性別：','出身地：','日本語/試験資格：','介護経験/事前研修：','推薦ポイント：','・','・',...EVALS.flatMap((n,i)=>[`事前評価${i+1}スコア：`,`事前評価${i+1}コメント：`])].join('\n');
-const promptText=()=>`${PROMPT.replace('上記の','下記の')}\n\n【定型フォーマット】\n${FORMAT}\n\n※事前評価の項目：${EVALS.map((n,i)=>`${i+1}=${n}`).join('、')}（スコアは書類に記載がある場合のみ、1〜5の数字）`;
+const FORMAT=['氏名（カタカナ）：','氏名（英字）：','年齢：','性別：','出身地：','日本語/試験資格：','介護経験/事前研修：','推薦ポイント：','・','・',...EVALS.flatMap((n,i)=>[...(i<SCORED?[`事前評価${i+1}スコア：`]:[]),`事前評価${i+1}コメント：`])].join('\n');
+const promptText=()=>`${PROMPT.replace('上記の','下記の')}\n\n【定型フォーマット】\n${FORMAT}\n\n※事前評価の項目：${EVALS.map((n,i)=>`${i+1}=${n}`).join('、')}（スコアは1と2のみ。書類に記載がある場合のみ、1〜5の数字）`;
 function parseBulk(text){
  const out={};let key=null;
  for(const raw of text.split(/\r?\n/)){
@@ -352,13 +353,14 @@ function applyBulk(){
  let n=0;const bad=[];
  for(let[k,v]of Object.entries(data)){
   if(/^s\d$/.test(k)){
+   if(+k[1]>=SCORED)continue;
    const m=v.normalize('NFKC').match(/^([1-5])\s*(?:\/\s*5|点)?$/);
    if(!m){bad.push(`事前評価${+k[1]+1}スコア`);continue;}
    v=m[1];
   }
   form.elements.namedItem(k).value=v;n++;
  }
- const blank=[0,1,2,3].filter(i=>!data['s'+i]).map(i=>i+1);
+ const blank=[0,1].filter(i=>!data['s'+i]).map(i=>i+1);
  const msg=n?`${n}項目を反映しました。内容を確認して「保存する」を押してください。`+(blank.length?`　評価${blank.join('・')}のスコアは入力がないため、今の値のままです。`:'')+(bad.length?`　読み取れず未反映：${bad.join('、')}（1〜5で入力）`:''):'反映できる項目がありません。ラベル行の形式を確認してください。';
  $('#bulk-msg').textContent=msg;
 }
