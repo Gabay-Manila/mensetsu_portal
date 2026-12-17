@@ -169,6 +169,7 @@ function openEditor(c){
  editing=c?c.id:null;c=c||clean({});
  $('#form').innerHTML=`<h2>${editing?'候補者を編集':'候補者を追加'}</h2>
  <details class="bulk"><summary>AI整理テキストから一括入力</summary>
+  <p class="note">このアプリはPDFを読み取りません。①指示文をコピー → ②AI（Gemini、ChatGPTなど）にPDFと一緒に送る → ③AIの回答を下に貼り付けて反映</p>
   <textarea id="bulk-input" rows="8" aria-label="AIが整理したテキスト" placeholder="氏名（カタカナ）：&#10;氏名（英字）：&#10;年齢：&#10;（AIの出力をそのまま貼り付け）"></textarea>
   <div class="row"><button type="button" class="pri" id="apply-bulk">フォームに反映</button><button type="button" id="copy-prompt">AI用プロンプトをコピー</button></div>
   <p class="note" id="bulk-msg" role="status">空欄の項目は、今の入力内容を変えません。</p></details>
@@ -319,7 +320,8 @@ const promptText=()=>`${PROMPT.replace('上記の','下記の')}\n\n【定型フ
 function parseBulk(text){
  const out={};let key=null;
  for(const raw of text.split(/\r?\n/)){
-  const line=raw.replace(/\*\*|```\w*/g,'').trim();
+  const line=raw.replace(/\*\*|```\w*|\[cite(?:_start)?(?::[^\]]*)?\]/g,'').trim();
+  if(/^[※【]/.test(line)){key=null;continue;}
   if(!line){if(key!=='points'&&out[key])key=null;continue;}
   const m=line.match(/^(?:[-*#>]+\s*)?([^:：]{1,20})[:：](.*)$/);
   const k=m&&LABELS[m[1].normalize('NFKC').replace(/\s/g,'')];
@@ -335,10 +337,11 @@ function parseBulk(text){
  return out;
 }
 function applyBulk(){
+ if($('#bulk-input').value.includes('推測や補完はせず')){$('#bulk-msg').textContent='これはAI用の指示文です。指示文とPDFをAIに送り、AIの回答をここに貼り付けてください。';return;}
  const data=parseBulk($('#bulk-input').value),form=$('#form');
  let n=0;const bad=[];
  for(let[k,v]of Object.entries(data)){
-  if(k[0]==='s'){
+  if(/^s\d$/.test(k)){
    const m=v.normalize('NFKC').match(/^([1-5])\s*(?:\/\s*5|点)?$/);
    if(!m){bad.push(`事前評価${+k[1]+1}スコア`);continue;}
    v=m[1];
