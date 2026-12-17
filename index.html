@@ -46,6 +46,10 @@ footer{max-width:1200px;margin:auto;padding:0 16px 24px;font-size:12px;color:var
 .bulk{border:1px solid var(--ac);border-radius:8px;background:var(--soft);padding:8px 12px;margin-bottom:12px}
 .bulk summary{cursor:pointer;color:var(--ac);font-weight:700}
 .bulk .row{margin-top:8px}
+.drop .row{margin-top:8px;flex-wrap:nowrap}.drop input[type=text]{flex:1;min-width:0}.drop .row button{white-space:nowrap}
+.face{float:right;width:120px;max-height:160px;object-fit:cover;border:1px solid var(--line);border-radius:8px;margin:0 0 8px 12px}
+.photo-box{border:2px dashed var(--line);border-radius:8px;padding:10px;margin-bottom:10px;font-size:13px}
+.photo-box .face{width:90px}
 #print{display:none}
 @page{size:A4;margin:12mm}
 @media print{
@@ -63,6 +67,7 @@ header,main,footer,dialog,#toast{display:none!important}
 #print td{border-bottom:1px solid var(--line);padding:2px 0}
 #print tr,#print li,#print .two>div{break-inside:avoid}
 #print .memo{white-space:pre-wrap}
+#print .face{width:28mm;max-height:36mm}
 }
 </style>
 </head>
@@ -99,6 +104,7 @@ function clean(c){
  o.docs=(Array.isArray(c.docs)?c.docs:[]).map(d=>({type:d&&d.type==='video'?'video':'pdf',title:str(d&&d.title),url:str(d&&d.url),local:isId(d&&d.local)?d.local:''}));
  o.evals=EVALS.map((_,i)=>({score:Math.min(5,Math.max(1,Math.round(+c.evals?.[i]?.score)||3)),comment:str(c.evals?.[i]?.comment)}));
  o.checks=CHECKS.map((_,i)=>str(c.checks?.[i]));
+ o.photo=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(c.photo)?c.photo:'';
  o.verdict=str(c.verdict);o.memo=str(c.memo);return o;
 }
 const sample=(kana,en,age,sex,from,lang,exp,points,scores)=>clean({kana,en,age,sex,from,lang,exp,points,
@@ -128,6 +134,7 @@ function render(){
  if(!c){$('#main').innerHTML='<section>候補者がいません。「＋ 候補者を追加」から登録してください。</section>';return;}
  $('#main').innerHTML=`
  <section><div class="row" style="justify-content:space-between"><h2>基本プロフィール</h2><span><button data-act="edit">編集</button> <button data-act="del">削除</button></span></div>
+  ${c.photo?`<img class="face" src="${c.photo}" alt="顔写真">`:''}
   <dl>${FIELDS.map(([k,l])=>`<dt>${l}</dt><dd>${E(c[k]||'-')}</dd>`).join('')}</dl>
   <h2>育成担当者からの推薦ポイント</h2><ul>${c.points.map(p=>`<li>${E(p)}</li>`).join('')||'<li>未入力</li>'}</ul></section>
  <section><h2>自己紹介動画・提出書類</h2><div class="row">${c.docs.map((d,i)=>`<button data-doc="${i}">${d.type==='video'?'🎬':'📄'} ${E(d.title||'無題')}${d.local&&!d.url?(files.has(d.local)?'（一時）':'（要再追加）'):''}</button>`).join('')||'未登録'}</div>${dropZone()}
@@ -173,17 +180,19 @@ function openEditor(c){
   <textarea id="bulk-input" rows="8" aria-label="AIが整理したテキスト" placeholder="氏名（カタカナ）：&#10;氏名（英字）：&#10;年齢：&#10;（AIの出力をそのまま貼り付け）"></textarea>
   <div class="row"><button type="button" class="pri" id="apply-bulk">フォームに反映</button><button type="button" id="copy-prompt">AI用プロンプトをコピー</button></div>
   <p class="note" id="bulk-msg" role="status">空欄の項目は、今の入力内容を変えません。</p></details>
+ <div class="photo-box"><b>顔写真</b>：切り取った画像を Ctrl+V で貼り付け、ドロップ、またはファイル選択<input type="file" accept="image/*" id="photo-file"><input type="hidden" name="photo" value="${c.photo||''}"><div id="photo-view"></div></div>
  ${FIELDS.map(([k,l])=>`<label>${l}<input name="${k}" value="${E(c[k])}" ${k==='kana'?'required':''}></label>`).join('')}
  <label>推薦ポイント（改行区切り）<textarea name="points" rows="4">${E(c.points.join('\n'))}</textarea></label>
  <h2>動画・PDF</h2><div id="docs">${c.docs.map(docRow).join('')}</div>${dropZone()}<button type="button" data-act="adddoc">＋ 行を追加</button>
  <h2 style="margin-top:14px">事前評価</h2>${c.evals.map((v,i)=>`<label>${EVALS[i]}（スコア）<select name="s${i}">${[1,2,3,4,5].map(n=>`<option ${n===v.score?'selected':''}>${n}</option>`).join('')}</select></label><label>コメント<textarea name="m${i}" rows="2">${E(v.comment)}</textarea></label>`).join('')}
  <div class="row"><button class="pri">保存する</button><button type="button" data-act="close">キャンセル</button></div>`;
+ showPhoto();
  $('#editor').showModal();
 }
 $('#form').addEventListener('submit',e=>{
  e.preventDefault();
  const f=new FormData(e.target),old=list.find(c=>c.id===editing)||{};
- const c=clean({...old,...Object.fromEntries(FIELDS.map(([k])=>[k,f.get(k).trim()])),
+ const c=clean({...old,photo:f.get('photo'),...Object.fromEntries(FIELDS.map(([k])=>[k,f.get(k).trim()])),
   points:f.get('points').split('\n').map(s=>s.trim()).filter(Boolean),
   docs:[...document.querySelectorAll('.doc')].map(r=>{const[t,n,u]=r.querySelectorAll('select,input');return{type:t.value,title:n.value,url:u.value,local:r.dataset.local}}).filter(d=>d.title||d.url||d.local),
   evals:EVALS.map((_,i)=>({score:f.get('s'+i),comment:f.get('m'+i)}))});
@@ -211,6 +220,7 @@ document.addEventListener('click',e=>{
  if(tab){cur=tab;render();}
  if(doc)openDoc(me().docs[doc]);
  if(act==='add')openEditor();
+ if(act==='addurl'){const z=b.closest('.drop');addDocs(z,[],z.querySelector('[data-url]').value);}
  if(act==='edit')openEditor(me());
  if(act==='copy')copy();
  if(act==='close')b.closest('dialog').close();
@@ -241,7 +251,7 @@ $('#load').onchange=async e=>{
   list=d.map(clean);cur=list[0]?.id;canSave=true;persist();render();toast('読み込みました');
  }catch(err){toast('読み込めません。このポータルで書き出したJSONを選んでください');}
 };
-const dropZone=()=>'<div class="drop">ファイル（PDF・画像・動画）やURLをここにドロップ<input type="file" multiple data-pick aria-label="ファイルを選んで追加" accept=".pdf,.jpg,.jpeg,.png,video/*"></div>';
+const dropZone=()=>'<div class="drop">ファイル（PDF・画像・動画）やURLをここにドロップ<input type="file" multiple data-pick aria-label="ファイルを選んで追加" accept=".pdf,.jpg,.jpeg,.png,video/*"><div class="row"><input type="text" data-url aria-label="Googleドライブの共有リンク" placeholder="Googleドライブの共有リンクを貼り付け"><button type="button" data-act="addurl">追加</button></div></div>';
 const TYPES={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',mp4:'video/mp4',webm:'video/webm',ogg:'video/ogg',mov:'video/quicktime'};
 function addDocs(zone,fileList,text){
  const docs=[];let skipped=0;
@@ -301,7 +311,7 @@ function buildPrint(){
   return `<li>${d.type==='video'?'動画':'書類'}：${x?`<a href="${E(x.open)}">${E(d.title||'無題')}</a><br><small><a href="${E(x.open)}">${E(x.open)}</a></small>`:`${E(d.title||'無題')}（リンクなし）`}</li>`;
  }).join('');
  $('#print').innerHTML=`<h1><small>yoshida EdTech Works</small>${E(c.kana)}　面接評価シート</h1>
- <section><h2>基本プロフィール</h2><div class="two">${FIELDS.map(([k,l])=>`<div><b>${l}</b>：${E(c[k]||'-')}</div>`).join('')}</div></section>
+ <section>${c.photo?`<img class="face" src="${c.photo}" alt="顔写真">`:''}<h2>基本プロフィール</h2><div class="two">${FIELDS.map(([k,l])=>`<div><b>${l}</b>：${E(c[k]||'-')}</div>`).join('')}</div></section>
  <section><h2>育成担当者からの推薦ポイント</h2><ul>${c.points.map(p=>`<li>${E(p)}</li>`).join('')||'<li>未入力</li>'}</ul></section>
  <section><h2>自己紹介動画・提出書類</h2><ul>${docs||'<li>未登録</li>'}</ul></section>
  <section><h2>事前適性・現場理解度サマリー</h2><div class="two">${c.evals.map((v,i)=>`<div>${EVALS[i]} <b>${v.score}/5</b><div class="bar">${[1,2,3,4,5].map(n=>`<i class="${n<=v.score?'on':''}"></i>`).join('')}</div><small>${E(v.comment)}</small></div>`).join('')}</div></section>
@@ -355,6 +365,37 @@ function applyBulk(){
 $('#form').addEventListener('click',async e=>{
  if(e.target.id==='apply-bulk')applyBulk();
  if(e.target.id==='copy-prompt')$('#bulk-msg').textContent=await copyText(promptText())?'プロンプトをコピーしました。PDFと一緒にAIへ貼り付けてください。':'コピーできませんでした';
+});
+function showPhoto(){
+ const v=$('#form').elements.namedItem('photo').value;
+ $('#photo-view').innerHTML=v?`<img class="face" style="float:none;margin:8px 8px 0 0" src="${E(v)}" alt="顔写真"><button type="button" data-act="rmphoto">写真を削除</button>`:'';
+}
+async function setPhoto(file){
+ const input=$('#form').elements.namedItem('photo');
+ try{
+  const img=await createImageBitmap(file),r=Math.min(1,360/Math.max(img.width,img.height));
+  const cv=document.createElement('canvas');cv.width=Math.round(img.width*r);cv.height=Math.round(img.height*r);
+  const g=cv.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,cv.width,cv.height);g.drawImage(img,0,0,cv.width,cv.height);
+  input.value=cv.toDataURL('image/jpeg',.85);showPhoto();toast('写真を取り込みました（「保存する」で確定）');
+ }catch(e){toast('この画像は読み込めません。JPGかPNGを使ってください');}
+}
+document.addEventListener('paste',e=>{
+ if(!$('#editor').open)return;
+ const f=[...e.clipboardData.files].find(f=>f.type.startsWith('image/'));
+ if(f){e.preventDefault();setPhoto(f);}
+});
+$('#form').addEventListener('change',e=>{if(e.target.id==='photo-file'&&e.target.files[0])setPhoto(e.target.files[0]);});
+$('#form').addEventListener('drop',e=>{
+ if(!e.target.closest('.photo-box'))return;
+ e.preventDefault();
+ const f=e.dataTransfer.files[0];
+ if(f)setPhoto(f);
+});
+$('#form').addEventListener('click',e=>{
+ if(e.target.dataset.act==='rmphoto'){$('#form').elements.namedItem('photo').value='';showPhoto();}
+});
+document.addEventListener('keydown',e=>{
+ if(e.key==='Enter'&&!e.isComposing&&e.target.matches('[data-url]')){e.preventDefault();e.target.nextElementSibling.click();}
 });
 render();
 </script>
