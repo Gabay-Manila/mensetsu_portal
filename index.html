@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>介護人材 候補者選考ポータル</title>
+<style>
+:root{--bg:#EFEAE0;--ink:#2B2926;--sub:#5E5A54;--card:#fff;--line:#DCD5C7;--ac:#2E6F65;--soft:#E6F0EE}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Hiragino Sans","Noto Sans JP",Meiryo,sans-serif}
+button,input,select,textarea,.file{font:inherit;color:inherit}
+button,.file{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer}
+.pri{background:var(--ac);border-color:var(--ac);color:#fff}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px 16px 0}
+.top,.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+h1{font-size:17px;margin:0;margin-right:auto}h1 small{display:block;font-size:12px;color:var(--ac)}
+nav{display:flex;gap:4px;overflow-x:auto;margin-top:8px;padding-top:3px}
+nav button{white-space:nowrap;border-radius:8px 8px 0 0;border-bottom:0;line-height:1.4;text-align:left}
+nav button[aria-current]{background:var(--ac);color:#fff;border-color:var(--ac)}
+nav small{display:block;font-size:11px}
+main{max-width:1200px;margin:auto;padding:16px;display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+@media(max-width:800px){main{grid-template-columns:minmax(0,1fr)}}
+section{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;overflow-wrap:anywhere}
+h2{font-size:15px;margin:0 0 10px;color:var(--ac)}
+dl{display:grid;grid-template-columns:8em 1fr;margin:0 0 10px;gap:2px 8px}dt{color:var(--sub)}dd{margin:0}
+.bar{display:flex;gap:4px;margin:4px 0}.bar i{flex:1;height:10px;border-radius:3px;background:var(--line)}.bar i.on{background:var(--ac)}
+.note{color:var(--sub);font-size:13px;margin:0 0 10px}
+fieldset{border:0;border-bottom:1px solid var(--line);margin:0;padding:8px 0;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px}
+legend{float:left;padding:0}
+fieldset label{padding:0 6px;cursor:pointer}
+input:not([type=radio]),select,textarea{width:100%;border:1px solid var(--line);border-radius:8px;padding:6px 8px;background:#fff}
+input[type=radio]{accent-color:var(--ac)}
+dialog{border:1px solid var(--line);border-radius:12px;width:min(860px,94vw);max-height:92vh;padding:16px;color:var(--ink)}
+dialog::backdrop{background:rgba(43,41,38,.65)}
+iframe,video{width:100%;height:65vh;border:0;background:var(--soft)}
+#form label{display:block;margin-bottom:8px;font-size:13px;color:var(--sub)}
+.doc{display:grid;grid-template-columns:7em 1fr 2fr auto;gap:6px;margin-bottom:6px}
+.doc select,.doc input{min-width:0}
+@media(max-width:600px){.doc{grid-template-columns:1fr 1fr}}
+#toast{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:8px 16px;border-radius:8px;max-width:90vw}
+#toast:empty{display:none}
+footer{max-width:1200px;margin:auto;padding:0 16px 24px;font-size:12px;color:var(--sub)}
+.drop{border:2px dashed var(--line);border-radius:8px;padding:10px;margin:10px 0;font-size:13px;color:var(--sub);text-align:center}
+.drop.over{border-color:var(--ac);background:var(--soft)}
+.bulk{border:1px solid var(--ac);border-radius:8px;background:var(--soft);padding:8px 12px;margin-bottom:12px}
+.bulk summary{cursor:pointer;color:var(--ac);font-weight:700}
+.bulk .row{margin-top:8px}
+#print{display:none}
+@page{size:A4;margin:12mm}
+@media print{
+*{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{background:#fff;font-size:10pt;line-height:1.5}
+header,main,footer,dialog,#toast{display:none!important}
+#print{display:block;overflow-wrap:anywhere}
+#print h1{margin:0 0 6px}
+#print section{padding:8px 10px;margin:0 0 6px;border-radius:6px}
+#print h2{font-size:11pt;margin:0 0 4px;break-after:avoid}
+#print ul,#print p{margin:0}
+#print .two{display:grid;grid-template-columns:1fr 1fr;gap:4px 16px}
+#print .bar i{height:7px}
+#print table{width:100%;border-collapse:collapse}
+#print td{border-bottom:1px solid var(--line);padding:2px 0}
+#print tr,#print li,#print .two>div{break-inside:avoid}
+#print .memo{white-space:pre-wrap}
+}
+</style>
+</head>
+<body>
+<header>
+ <div class="top">
+  <h1><small>yoshida EdTech Works</small>介護人材 候補者選考ポータル</h1>
+  <button class="pri" id="pdf">PDFで保存（リンク付き）</button>
+ </div>
+ <nav id="tabs" aria-label="候補者"></nav>
+</header>
+<main id="main"></main>
+<footer><details><summary>管理者用</summary><div class="row"><button id="save">JSON書き出し</button><label class="file" tabindex="0" id="loadLabel">JSON読込<input type="file" id="load" accept=".json,application/json" hidden></label></div></details></footer>
+<div id="print"></div>
+<dialog id="viewer"></dialog>
+<dialog id="editor"><form id="form"></form></dialog>
+<div id="toast" role="status"></div>
+<script>
+const KEY='mensetsu_portal_v1';
+const EVALS=['指示理解・報連相','現場での日本語・声かけ','介護基礎・生活支援意識','協調性・就労意欲'];
+const CHECKS=['指示を復唱して確認できる','分からないときに質問・報告できる','利用者への声かけが丁寧','介護の仕事を選んだ理由を説明できる','夜勤・シフト勤務を理解している','長く働く意欲と生活の見通しがある'];
+const FIELDS=[['kana','氏名（カタカナ）'],['en','氏名（英字）'],['age','年齢'],['sex','性別'],['from','出身地'],['lang','日本語/試験資格'],['exp','介護経験/事前研修']];
+const $=s=>document.querySelector(s);
+const escapeHtml=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const E=escapeHtml;
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const str=v=>v==null?'':String(v);
+
+const isId=v=>typeof v==='string'&&v!=='undefined'&&/^\w+$/.test(v);
+function clean(c){
+ c=c||{};const o={id:isId(c.id)?c.id:uid()};
+ FIELDS.forEach(([k])=>o[k]=str(c[k]));
+ o.points=Array.isArray(c.points)?c.points.map(str):[];
+ o.docs=(Array.isArray(c.docs)?c.docs:[]).map(d=>({type:d&&d.type==='video'?'video':'pdf',title:str(d&&d.title),url:str(d&&d.url),local:isId(d&&d.local)?d.local:''}));
+ o.evals=EVALS.map((_,i)=>({score:Math.min(5,Math.max(1,Math.round(+c.evals?.[i]?.score)||3)),comment:str(c.evals?.[i]?.comment)}));
+ o.checks=CHECKS.map((_,i)=>str(c.checks?.[i]));
+ o.verdict=str(c.verdict);o.memo=str(c.memo);return o;
+}
+const sample=(kana,en,age,sex,from,lang,exp,points,scores)=>clean({kana,en,age,sex,from,lang,exp,points,
+ docs:[{type:'video',title:'自己紹介動画'},{type:'pdf',title:'履歴書'}],evals:scores.map(score=>({score,comment:'（ダミーの評価コメント）'}))});
+let list=[
+ sample('マリア・サントス','Maria Santos','27','女性','マニラ','JFT-Basic A2／介護技能評価試験 合格','NC II 取得、施設実習6か月',['明るく丁寧な声かけができる','分からない点を自分から確認する'],[4,4,5,4]),
+ sample('ジョン・レイエス','John Reyes','31','男性','セブ','JLPT N4','病院の看護助手 3年',['体力があり移乗介助の経験がある','落ち着いて行動できる'],[3,3,4,5])];
+let canSave=true,cur,editing;
+const files=new Map();
+try{
+ const s=localStorage.getItem(KEY);
+ if(s){const d=JSON.parse(s);if(!Array.isArray(d))throw 0;list=d.map(clean);}
+}catch(e){canSave=false;setTimeout(()=>toast('保存データを読み込めません。上書きを防ぐため自動保存を停止しました'));}
+cur=list[0]?.id;
+const me=()=>list.find(c=>c.id===cur);
+function persist(){
+ if(!canSave)return;
+ try{localStorage.setItem(KEY,JSON.stringify(list));}catch(e){toast('自動保存できません。JSON書き出しで保存してください');}
+}
+let timer;
+function toast(m){($('#editor').open?$('#editor'):document.body).append($('#toast'));$('#toast').textContent=m;clearTimeout(timer);timer=setTimeout(()=>$('#toast').textContent='',4000);}
+
+function render(){
+ if(!me()&&list.length)cur=list[0].id;
+ $('#tabs').innerHTML=list.map(c=>`<button data-tab="${E(c.id)}" ${c.id===cur?'aria-current="true"':''}>${E(c.kana||'（氏名未入力）')}<small>${E(c.age||'-')}歳 / ${E(c.sex||'-')}</small></button>`).join('')+'<button data-act="add">＋ 候補者を追加</button>';
+ const c=me();
+ if(!c){$('#main').innerHTML='<section>候補者がいません。「＋ 候補者を追加」から登録してください。</section>';return;}
+ $('#main').innerHTML=`
+ <section><div class="row" style="justify-content:space-between"><h2>基本プロフィール</h2><span><button data-act="edit">編集</button> <button data-act="del">削除</button></span></div>
+  <dl>${FIELDS.map(([k,l])=>`<dt>${l}</dt><dd>${E(c[k]||'-')}</dd>`).join('')}</dl>
+  <h2>育成担当者からの推薦ポイント</h2><ul>${c.points.map(p=>`<li>${E(p)}</li>`).join('')||'<li>未入力</li>'}</ul></section>
+ <section><h2>自己紹介動画・提出書類</h2><div class="row">${c.docs.map((d,i)=>`<button data-doc="${i}">${d.type==='video'?'🎬':'📄'} ${E(d.title||'無題')}${d.local&&!d.url?(files.has(d.local)?'（一時）':'（要再追加）'):''}</button>`).join('')||'未登録'}</div>${dropZone()}
+  <h2 style="margin-top:18px">事前適性・現場理解度サマリー</h2>${c.evals.map((v,i)=>`<div>${'①②③④'[i]} ${EVALS[i]}　<b>${v.score}/5</b><div class="bar" aria-hidden="true">${[1,2,3,4,5].map(n=>`<i class="${n<=v.score?'on':''}"></i>`).join('')}</div><p class="note">${E(v.comment)}</p></div>`).join('')}</section>
+ <section style="grid-column:1/-1"><h2>面接官用 確認チェックリスト・所見メモ</h2>
+  ${CHECKS.map((q,i)=>`<fieldset><legend>${q}</legend><span>${['◎','〇','△'].map(m=>`<label><input type="radio" name="c${i}" value="${m}" data-check="${i}" ${c.checks[i]===m?'checked':''}> ${m}</label>`).join('')}</span></fieldset>`).join('')}
+  <p><label>総合判定<select id="verdict">${['','採用推奨','保留・再確認','見送り'].map(v=>`<option value="${v}" ${c.verdict===v?'selected':''}>${v||'未判定'}</option>`).join('')}</select></label></p>
+  <p><label>総合所見メモ<textarea id="memo" rows="5">${E(c.memo)}</textarea></label></p>
+  <button class="pri" data-act="copy">この候補者の評価結果をコピー</button></section>`;
+}
+
+function embed(u){
+ u=u.trim();
+ let url;try{url=new URL(u,location.href);}catch(e){return null;}
+ if(!['http:','https:','file:'].includes(url.protocol))return null;
+ let src=url.href;
+ if(url.hostname==='drive.google.com'){
+  const id=url.pathname.match(/\/d\/([\w-]+)/)?.[1]||url.searchParams.get('id');
+  if(id){const k=url.searchParams.get('resourcekey');src=`https://drive.google.com/file/d/${id}/preview`+(k?'?resourcekey='+encodeURIComponent(k):'');}
+ }
+ return{src,open:url.href,video:/\.(mp4|webm|ogg|mov)$/i.test(url.pathname)};
+}
+function openDoc(d){
+ const f=files.get(d.local);
+ const x=d.url.trim()?embed(d.url):f?{src:f.url,open:f.url,video:f.video}:null;
+ $('#viewer').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:8px"><b>${E(d.title)}</b><span>${x?`<a href="${E(x.open)}" target="_blank" rel="noopener">別タブで開く</a> `:''}<button data-act="close" aria-label="閉じる">×</button></span></div>`+
+  (!x?'<p>表示できるファイルがありません。ファイルをもう一度追加するか、「編集」からGoogleドライブのURLを登録してください。</p>':x.video?`<video controls src="${E(x.src)}"></video>`:`<iframe src="${E(x.src)}" title="${E(d.title)}" allow="autoplay; fullscreen" allowfullscreen></iframe>`);
+ $('#viewer').showModal();
+}
+$('#viewer').addEventListener('close',()=>$('#viewer').innerHTML='');
+$('#viewer').addEventListener('click',e=>{
+ if(e.target!==e.currentTarget)return;
+ const r=e.currentTarget.getBoundingClientRect();
+ if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.currentTarget.close();
+});
+
+const docRow=(d={type:'pdf',title:'',url:''})=>`<div class="doc" data-local="${E(d.local)}"><select aria-label="種類"><option value="video" ${d.type==='video'?'selected':''}>動画</option><option value="pdf" ${d.type==='pdf'?'selected':''}>PDF</option></select><input aria-label="タイトル" placeholder="タイトル" value="${E(d.title)}"><input aria-label="URL" placeholder="URL（Drive共有リンク可）" value="${E(d.url)}"><button type="button" data-act="rmdoc">削除</button></div>`;
+function openEditor(c){
+ editing=c?c.id:null;c=c||clean({});
+ $('#form').innerHTML=`<h2>${editing?'候補者を編集':'候補者を追加'}</h2>
+ <details class="bulk"><summary>AI整理テキストから一括入力</summary>
+  <textarea id="bulk-input" rows="8" aria-label="AIが整理したテキスト" placeholder="氏名（カタカナ）：&#10;氏名（英字）：&#10;年齢：&#10;（AIの出力をそのまま貼り付け）"></textarea>
+  <div class="row"><button type="button" class="pri" id="apply-bulk">フォームに反映</button><button type="button" id="copy-prompt">AI用プロンプトをコピー</button></div>
+  <p class="note" id="bulk-msg" role="status">空欄の項目は、今の入力内容を変えません。</p></details>
+ ${FIELDS.map(([k,l])=>`<label>${l}<input name="${k}" value="${E(c[k])}" ${k==='kana'?'required':''}></label>`).join('')}
+ <label>推薦ポイント（改行区切り）<textarea name="points" rows="4">${E(c.points.join('\n'))}</textarea></label>
+ <h2>動画・PDF</h2><div id="docs">${c.docs.map(docRow).join('')}</div>${dropZone()}<button type="button" data-act="adddoc">＋ 行を追加</button>
+ <h2 style="margin-top:14px">事前評価</h2>${c.evals.map((v,i)=>`<label>${EVALS[i]}（スコア）<select name="s${i}">${[1,2,3,4,5].map(n=>`<option ${n===v.score?'selected':''}>${n}</option>`).join('')}</select></label><label>コメント<textarea name="m${i}" rows="2">${E(v.comment)}</textarea></label>`).join('')}
+ <div class="row"><button class="pri">保存する</button><button type="button" data-act="close">キャンセル</button></div>`;
+ $('#editor').showModal();
+}
+$('#form').addEventListener('submit',e=>{
+ e.preventDefault();
+ const f=new FormData(e.target),old=list.find(c=>c.id===editing)||{};
+ const c=clean({...old,...Object.fromEntries(FIELDS.map(([k])=>[k,f.get(k).trim()])),
+  points:f.get('points').split('\n').map(s=>s.trim()).filter(Boolean),
+  docs:[...document.querySelectorAll('.doc')].map(r=>{const[t,n,u]=r.querySelectorAll('select,input');return{type:t.value,title:n.value,url:u.value,local:r.dataset.local}}).filter(d=>d.title||d.url||d.local),
+  evals:EVALS.map((_,i)=>({score:f.get('s'+i),comment:f.get('m'+i)}))});
+ if(editing)list=list.map(x=>x.id===editing?c:x);else list.push(c);
+ cur=c.id;persist();render();$('#editor').close();
+});
+
+async function copyText(t){
+ try{await navigator.clipboard.writeText(t);return true;}
+ catch(e){
+  const a=document.createElement('textarea');a.value=t;
+  ($('#editor').open?$('#editor'):document.body).append(a);a.select();
+  const ok=document.execCommand('copy');a.remove();return ok;
+ }
+}
+async function copy(){
+ const c=me();
+ const t=[`【面接評価】${c.kana}（${c.en}）`,...CHECKS.map((q,i)=>`・${q}：${c.checks[i]||'未評価'}`),`総合判定：${c.verdict||'未判定'}`,'総合所見：',c.memo||'（なし）'].join('\n');
+ if(!await copyText(t))return toast('コピーできませんでした');
+ toast('評価結果をコピーしました');
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ const{tab,doc,act}=b.dataset;
+ if(tab){cur=tab;render();}
+ if(doc)openDoc(me().docs[doc]);
+ if(act==='add')openEditor();
+ if(act==='edit')openEditor(me());
+ if(act==='copy')copy();
+ if(act==='close')b.closest('dialog').close();
+ if(act==='adddoc')$('#docs').insertAdjacentHTML('beforeend',docRow());
+ if(act==='rmdoc')b.closest('.doc').remove();
+ if(act==='del'&&confirm(`${me().kana} を削除しますか？`)){list=list.filter(c=>c.id!==cur);cur=list[0]?.id;persist();render();}
+});
+$('#main').addEventListener('input',e=>{
+ const c=me(),t=e.target;
+ if(t.dataset.check)c.checks[t.dataset.check]=t.value;
+ if(t.id==='verdict')c.verdict=t.value;
+ if(t.id==='memo')c.memo=t.value;
+ persist();
+});
+$('#save').onclick=()=>{
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(list,null,2)],{type:'application/json'}));
+ a.download=`mensetsu_${new Date().toLocaleDateString('sv')}.json`;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$('#loadLabel').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#load').click();}};
+$('#load').onchange=async e=>{
+ const file=e.target.files[0];e.target.value='';if(!file)return;
+ try{
+  const d=JSON.parse(await file.text());
+  if(!Array.isArray(d)||!d.every(x=>x&&typeof x==='object'&&'kana' in x))throw 0;
+  if(!confirm('現在のデータを読み込んだ内容に置き換えます。よろしいですか？'))return;
+  list=d.map(clean);cur=list[0]?.id;canSave=true;persist();render();toast('読み込みました');
+ }catch(err){toast('読み込めません。このポータルで書き出したJSONを選んでください');}
+};
+const dropZone=()=>'<div class="drop">ファイル（PDF・画像・動画）やURLをここにドロップ<input type="file" multiple data-pick aria-label="ファイルを選んで追加" accept=".pdf,.jpg,.jpeg,.png,video/*"></div>';
+const TYPES={pdf:'application/pdf',jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',mp4:'video/mp4',webm:'video/webm',ogg:'video/ogg',mov:'video/quicktime'};
+function addDocs(zone,fileList,text){
+ const docs=[];let skipped=0;
+ for(const f of fileList){
+  const type=TYPES[f.name.split('.').pop().toLowerCase()];
+  if(!type){skipped++;continue;}
+  const local=uid(),video=type.startsWith('video/');
+  files.set(local,{url:URL.createObjectURL(new Blob([f],{type})),video});
+  docs.push({type:video?'video':'pdf',title:f.name,url:'',local});
+ }
+ if(!fileList.length)(text.match(/https?:\/\/[^\s<>"]+/g)||[]).forEach(url=>{
+  const video=/\.(mp4|webm|ogg|mov)([?#]|$)/i.test(url);
+  docs.push({type:video?'video':'pdf',title:video?'動画':'追加資料',url,local:''});
+ });
+ if(!docs.length)return toast(skipped?'対応していない形式です（PDF・JPG・PNG・動画のみ）':'追加できるURLが見つかりません');
+ if(zone.closest('#editor'))$('#docs').insertAdjacentHTML('beforeend',docs.map(docRow).join(''));
+ else{
+  const c=me();
+  docs.forEach(d=>{
+   const old=d.local&&c.docs.find(o=>o.title===d.title&&o.local&&!o.url&&!files.has(o.local));
+   if(old)old.local=d.local;else c.docs.push(d);
+  });
+  persist();render();
+ }
+ toast((docs.some(d=>d.local)?'ファイル本体はブラウザに保存されません。残すにはGoogleドライブのURLを貼り付けてください':'URLを追加しました'+(zone.closest('#editor')?'（「保存する」で確定）':''))+(skipped?`（非対応 ${skipped}件は除外）`:''));
+}
+const hasFiles=e=>e.dataTransfer.types.includes('Files');
+document.addEventListener('dragover',e=>{
+ const z=e.target.closest?.('.drop');
+ if(z||hasFiles(e))e.preventDefault();
+ z?.classList.add('over');
+});
+document.addEventListener('dragleave',e=>{
+ const z=e.target.closest?.('.drop');
+ if(z&&!z.contains(e.relatedTarget))z.classList.remove('over');
+});
+document.addEventListener('drop',e=>{
+ const z=e.target.closest?.('.drop');
+ if(z||hasFiles(e))e.preventDefault();
+ if(!z)return;
+ z.classList.remove('over');
+ const t=e.dataTransfer;
+ addDocs(z,[...t.files],t.getData('text/uri-list').replace(/^#.*$/gm,'')||t.getData('text/plain'));
+});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(!('pick' in t.dataset)||!t.files.length)return;
+ const list=[...t.files],z=t.closest('.drop');t.value='';
+ addDocs(z,list,'');
+});
+
+function buildPrint(){
+ const c=me();
+ if(!c){$('#print').innerHTML='';return;}
+ const docs=c.docs.map(d=>{
+  const x=d.url.trim()?embed(d.url):null;
+  return `<li>${d.type==='video'?'動画':'書類'}：${x?`<a href="${E(x.open)}">${E(d.title||'無題')}</a><br><small><a href="${E(x.open)}">${E(x.open)}</a></small>`:`${E(d.title||'無題')}（リンクなし）`}</li>`;
+ }).join('');
+ $('#print').innerHTML=`<h1><small>yoshida EdTech Works</small>${E(c.kana)}　面接評価シート</h1>
+ <section><h2>基本プロフィール</h2><div class="two">${FIELDS.map(([k,l])=>`<div><b>${l}</b>：${E(c[k]||'-')}</div>`).join('')}</div></section>
+ <section><h2>育成担当者からの推薦ポイント</h2><ul>${c.points.map(p=>`<li>${E(p)}</li>`).join('')||'<li>未入力</li>'}</ul></section>
+ <section><h2>自己紹介動画・提出書類</h2><ul>${docs||'<li>未登録</li>'}</ul></section>
+ <section><h2>事前適性・現場理解度サマリー</h2><div class="two">${c.evals.map((v,i)=>`<div>${EVALS[i]} <b>${v.score}/5</b><div class="bar">${[1,2,3,4,5].map(n=>`<i class="${n<=v.score?'on':''}"></i>`).join('')}</div><small>${E(v.comment)}</small></div>`).join('')}</div></section>
+ <section><h2>確認チェックリスト</h2><table>${CHECKS.map((q,i)=>`<tr><td>${q}</td><td>${E(c.checks[i]||'未評価')}</td></tr>`).join('')}</table></section>
+ <section><h2>総合判定：${E(c.verdict||'未判定')}</h2><p class="memo">${E(c.memo||'（所見なし）')}</p></section>`;
+}
+const pageTitle=document.title;
+addEventListener('beforeprint',()=>{buildPrint();if(me())document.title=`面接評価_${me().kana}`;});
+addEventListener('afterprint',()=>document.title=pageTitle);
+$('#pdf').onclick=()=>window.print();
+const LABELS={'氏名(カタカナ)':'kana','氏名(英字)':'en','年齢':'age','性別':'sex','出身地':'from','日本語/試験資格':'lang','介護経験/事前研修':'exp','推薦ポイント':'points'};
+[0,1,2,3].forEach(i=>{LABELS[`事前評価${i+1}スコア`]='s'+i;LABELS[`事前評価${i+1}コメント`]='m'+i;});
+const PROMPT=`添付のPDF書類から情報を抽出し、上記の定型フォーマットのみで出力してください。推測や補完はせず、記載がない項目は空欄にしてください。`;
+const FORMAT=['氏名（カタカナ）：','氏名（英字）：','年齢：','性別：','出身地：','日本語/試験資格：','介護経験/事前研修：','推薦ポイント：','・','・',...EVALS.flatMap((n,i)=>[`事前評価${i+1}スコア：`,`事前評価${i+1}コメント：`])].join('\n');
+const promptText=()=>`${PROMPT.replace('上記の','下記の')}\n\n【定型フォーマット】\n${FORMAT}\n\n※事前評価の項目：${EVALS.map((n,i)=>`${i+1}=${n}`).join('、')}（スコアは書類に記載がある場合のみ、1〜5の数字）`;
+function parseBulk(text){
+ const out={};let key=null;
+ for(const raw of text.split(/\r?\n/)){
+  const line=raw.replace(/\*\*|```\w*/g,'').trim();
+  if(!line){if(key!=='points'&&out[key])key=null;continue;}
+  const m=line.match(/^(?:[-*#>]+\s*)?([^:：]{1,20})[:：](.*)$/);
+  const k=m&&LABELS[m[1].normalize('NFKC').replace(/\s/g,'')];
+  let v=line;
+  if(k){key=k;v=m[2];}
+  if(!key)continue;
+  v=v.trim();
+  if(key==='points')v=v.replace(/^(?:[・•●◦]|[-*]\s|\d+[.)．]\s*)\s*/,'');
+  if(!v||/^[（(]?(空欄|記載なし)[）)]?$/.test(v))continue;
+  if(key==='points'||key[0]==='m')out[key]=out[key]?out[key]+'\n'+v:v;
+  else if(!out[key])out[key]=v;
+ }
+ return out;
+}
+function applyBulk(){
+ const data=parseBulk($('#bulk-input').value),form=$('#form');
+ let n=0;const bad=[];
+ for(let[k,v]of Object.entries(data)){
+  if(k[0]==='s'){
+   const m=v.normalize('NFKC').match(/^([1-5])\s*(?:\/\s*5|点)?$/);
+   if(!m){bad.push(`事前評価${+k[1]+1}スコア`);continue;}
+   v=m[1];
+  }
+  form.elements.namedItem(k).value=v;n++;
+ }
+ const blank=[0,1,2,3].filter(i=>!data['s'+i]).map(i=>i+1);
+ const msg=n?`${n}項目を反映しました。内容を確認して「保存する」を押してください。`+(blank.length?`　評価${blank.join('・')}のスコアは入力がないため、今の値のままです。`:'')+(bad.length?`　読み取れず未反映：${bad.join('、')}（1〜5で入力）`:''):'反映できる項目がありません。ラベル行の形式を確認してください。';
+ $('#bulk-msg').textContent=msg;
+}
+$('#form').addEventListener('click',async e=>{
+ if(e.target.id==='apply-bulk')applyBulk();
+ if(e.target.id==='copy-prompt')$('#bulk-msg').textContent=await copyText(promptText())?'プロンプトをコピーしました。PDFと一緒にAIへ貼り付けてください。':'コピーできませんでした';
+});
+render();
+</script>
+</body>
+</html>
