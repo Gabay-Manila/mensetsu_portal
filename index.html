@@ -401,5 +401,30 @@ document.addEventListener('keydown',e=>{
 });
 render();
 </script>
+ <script>
+/* mensetsu_portal.html の </body> の直前に貼り付ける（PDF出力の差し替え） */
+const CONTACT=''; // PDF末尾の連絡先（例：'担当：氏名 / メール'）
+function buildPrint(){
+ const c=me();
+ if(!c){$('#print').innerHTML='';return;}
+ const sec=(title,body)=>body?`<section><h2>${title}</h2>${body}</section>`:'';
+ const docs=c.docs.map(d=>{
+  const x=d.url.trim()?embed(d.url):null;
+  const name=E(d.title||'無題');
+  return `<li>${d.type==='video'?'動画':'書類'}：${x?`<a href="${E(x.open)}">${name}</a>`:`${name}（リンクなし）`}</li>`;
+ }).join('');
+ const points=c.points.map(p=>`<li>${E(p)}</li>`).join('');
+ const evals=c.evals.map((v,i)=>i<SCORED||v.comment.trim()?`<div>${EVALS[i]}${i<SCORED?` <b>${v.score}/5</b><div class="bar">${[1,2,3,4,5].map(n=>`<i class="${n<=v.score?'on':''}"></i>`).join('')}</div>`:'<br>'}<small>${E(v.comment)}</small></div>`:'').join('');
+ const checks=CHECKS.map((q,i)=>c.checks[i]?`<tr><td>${q}</td><td>${E(c.checks[i])}</td></tr>`:'').join('');
+ $('#print').innerHTML=`<h1><small>yoshida EdTech Works</small>${E(c.kana)}　面接評価シート</h1>
+ <section>${c.photo?`<img class="face" src="${c.photo}" alt="顔写真">`:''}<h2>基本プロフィール</h2><div class="two">${FIELDS.map(([k,l])=>c[k]?`<div><b>${l}</b>：${E(c[k])}</div>`:'').join('')}</div></section>`
+ +sec('育成担当者からの推薦ポイント',points&&`<ul>${points}</ul>`)
+ +sec('自己紹介動画・提出書類',docs&&`<ul>${docs}</ul>`)
+ +sec('事前適性・現場理解度サマリー',`<div class="two">${evals}</div>`)
+ +sec('確認チェックリスト',checks&&`<table>${checks}</table>`)
+ +(c.verdict||c.memo.trim()?`<section><h2>総合判定：${E(c.verdict||'未判定')}</h2><p class="memo">${E(c.memo)}</p></section>`:'')
+ +`<p><small>作成日：${new Date().toLocaleDateString('ja-JP')}　作成：yoshida EdTech Works　${E(CONTACT)}<br>本資料は選考目的以外の利用・転送をご遠慮ください。</small></p>`;
+}
+</script>
 </body>
 </html>
