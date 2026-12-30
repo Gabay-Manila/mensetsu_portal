@@ -87,8 +87,8 @@ header,main,footer,dialog,#toast{display:none!important}
 <div id="toast" role="status"></div>
 <script>
 const KEY='mensetsu_portal_v1';
-const EVALS=['指示理解・報連相','現場での日本語・声かけ','介護基礎・生活支援意識','協調性・就労意欲'];
-const SCORED=2; // スコアを付けるのは①②のみ
+const EVALS=['指示理解・報連相','現場での日本語・声かけ','時間配分・イレギュラー対応','協調性・就労意欲'];
+const SCORED=3; // スコアを付けるのは①〜③
 const CHECKS=['指示を復唱して確認できる','分からないときに質問・報告できる','利用者への声かけが丁寧','介護の仕事を選んだ理由を説明できる','夜勤・シフト勤務を理解している','長く働く意欲と生活の見通しがある'];
 const FIELDS=[['kana','氏名（カタカナ）'],['en','氏名（英字）'],['age','年齢'],['sex','性別'],['from','出身地'],['lang','日本語/試験資格'],['exp','介護経験/事前研修']];
 const $=s=>document.querySelector(s);
@@ -103,7 +103,7 @@ function clean(c){
  FIELDS.forEach(([k])=>o[k]=str(c[k]));
  o.points=Array.isArray(c.points)?c.points.map(str):[];
  o.docs=(Array.isArray(c.docs)?c.docs:[]).map(d=>({type:d&&d.type==='video'?'video':'pdf',title:str(d&&d.title),url:str(d&&d.url),local:isId(d&&d.local)?d.local:''}));
- o.evals=EVALS.map((_,i)=>({score:Math.min(5,Math.max(1,Math.round(+c.evals?.[i]?.score)||3)),comment:str(c.evals?.[i]?.comment)}));
+ o.evals=EVALS.map((_,i)=>({score:Math.min(5,Math.max(0,Math.round(+c.evals?.[i]?.score)||0)),comment:str(c.evals?.[i]?.comment)}));
  o.checks=CHECKS.map((_,i)=>str(c.checks?.[i]));
  o.photo=/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(c.photo)?c.photo:'';
  o.verdict=str(c.verdict);o.memo=str(c.memo);return o;
@@ -139,7 +139,7 @@ function render(){
   <dl>${FIELDS.map(([k,l])=>`<dt>${l}</dt><dd>${E(c[k]||'-')}</dd>`).join('')}</dl>
   <h2>育成担当者からの推薦ポイント</h2><ul>${c.points.map(p=>`<li>${E(p)}</li>`).join('')||'<li>未入力</li>'}</ul></section>
  <section><h2>自己紹介動画・提出書類</h2><div class="row">${c.docs.map((d,i)=>`<button data-doc="${i}">${d.type==='video'?'🎬':'📄'} ${E(d.title||'無題')}${d.local&&!d.url?(files.has(d.local)?'（一時）':'（要再追加）'):''}</button>`).join('')||'未登録'}</div>${dropZone()}
-  <h2 style="margin-top:18px">事前適性・現場理解度サマリー</h2>${c.evals.map((v,i)=>`<div>${'①②③④'[i]} ${EVALS[i]}${i<SCORED?`　<b>${v.score}/5</b><div class="bar" aria-hidden="true">${[1,2,3,4,5].map(n=>`<i class="${n<=v.score?'on':''}"></i>`).join('')}</div>`:''}<p class="note">${E(v.comment)}</p></div>`).join('')}</section>
+  <h2 style="margin-top:18px">事前適性・現場理解度サマリー</h2>${c.evals.map((v,i)=>`<div>${'①②③④'[i]} ${EVALS[i]}${i<SCORED?(v.score?`　<b>${v.score}/5</b><div class="bar" aria-hidden="true">${[1,2,3,4,5].map(n=>`<i class="${n<=v.score?'on':''}"></i>`).join('')}</div>`:'　<small>未評価</small>'):''}<p class="note">${E(v.comment)}</p></div>`).join('')}</section>
  <section style="grid-column:1/-1"><h2>面接官用 確認チェックリスト・所見メモ</h2>
   ${CHECKS.map((q,i)=>`<fieldset><legend>${q}</legend><span>${['◎','〇','△'].map(m=>`<label><input type="radio" name="c${i}" value="${m}" data-check="${i}" ${c.checks[i]===m?'checked':''}> ${m}</label>`).join('')}</span></fieldset>`).join('')}
   <p><label>総合判定<select id="verdict">${['','採用推奨','保留・再確認','見送り'].map(v=>`<option value="${v}" ${c.verdict===v?'selected':''}>${v||'未判定'}</option>`).join('')}</select></label></p>
@@ -185,7 +185,7 @@ function openEditor(c){
  ${FIELDS.map(([k,l])=>`<label>${l}<input name="${k}" value="${E(c[k])}" ${k==='kana'?'required':''}></label>`).join('')}
  <label>推薦ポイント（改行区切り）<textarea name="points" rows="4">${E(c.points.join('\n'))}</textarea></label>
  <h2>動画・PDF</h2><div id="docs">${c.docs.map(docRow).join('')}</div>${dropZone()}<button type="button" data-act="adddoc">＋ 行を追加</button>
- <h2 style="margin-top:14px">事前評価</h2>${c.evals.map((v,i)=>`${i<SCORED?`<label>${EVALS[i]}（スコア）<select name="s${i}">${[1,2,3,4,5].map(n=>`<option ${n===v.score?'selected':''}>${n}</option>`).join('')}</select></label>`:''}<label>${i<SCORED?'':EVALS[i]+'の'}コメント<textarea name="m${i}" rows="2">${E(v.comment)}</textarea></label>`).join('')}
+ <h2 style="margin-top:14px">事前評価</h2>${c.evals.map((v,i)=>`${i<SCORED?`<label>${EVALS[i]}（スコア）<select name="s${i}">${[0,1,2,3,4,5].map(n=>`<option value="${n}" ${n===v.score?'selected':''}>${n||'未評価'}</option>`).join('')}</select></label>`:''}<label>${i<SCORED?'':EVALS[i]+'の'}コメント<textarea name="m${i}" rows="2">${E(v.comment)}</textarea></label>`).join('')}
  <div class="row"><button class="pri">保存する</button><button type="button" data-act="close">キャンセル</button></div>`;
  showPhoto();
  $('#editor').showModal();
@@ -304,21 +304,6 @@ document.addEventListener('change',e=>{
  addDocs(z,list,'');
 });
 
-function buildPrint(){
- const c=me();
- if(!c){$('#print').innerHTML='';return;}
- const docs=c.docs.map(d=>{
-  const x=d.url.trim()?embed(d.url):null;
-  return `<li>${d.type==='video'?'動画':'書類'}：${x?`<a href="${E(x.open)}">${E(d.title||'無題')}</a><br><small><a href="${E(x.open)}">${E(x.open)}</a></small>`:`${E(d.title||'無題')}（リンクなし）`}</li>`;
- }).join('');
- $('#print').innerHTML=`<h1><small>yoshida EdTech Works</small>${E(c.kana)}　面接評価シート</h1>
- <section>${c.photo?`<img class="face" src="${c.photo}" alt="顔写真">`:''}<h2>基本プロフィール</h2><div class="two">${FIELDS.map(([k,l])=>`<div><b>${l}</b>：${E(c[k]||'-')}</div>`).join('')}</div></section>
- <section><h2>育成担当者からの推薦ポイント</h2><ul>${c.points.map(p=>`<li>${E(p)}</li>`).join('')||'<li>未入力</li>'}</ul></section>
- <section><h2>自己紹介動画・提出書類</h2><ul>${docs||'<li>未登録</li>'}</ul></section>
- <section><h2>事前適性・現場理解度サマリー</h2><div class="two">${c.evals.map((v,i)=>`<div>${EVALS[i]}${i<SCORED?` <b>${v.score}/5</b><div class="bar">${[1,2,3,4,5].map(n=>`<i class="${n<=v.score?'on':''}"></i>`).join('')}</div>`:'<br>'}<small>${E(v.comment)}</small></div>`).join('')}</div></section>
- <section><h2>確認チェックリスト</h2><table>${CHECKS.map((q,i)=>`<tr><td>${q}</td><td>${E(c.checks[i]||'未評価')}</td></tr>`).join('')}</table></section>
- <section><h2>総合判定：${E(c.verdict||'未判定')}</h2><p class="memo">${E(c.memo||'（所見なし）')}</p></section>`;
-}
 const pageTitle=document.title;
 addEventListener('beforeprint',()=>{buildPrint();if(me())document.title=`面接評価_${me().kana}`;});
 addEventListener('afterprint',()=>document.title=pageTitle);
@@ -327,7 +312,7 @@ const LABELS={'氏名(カタカナ)':'kana','氏名(英字)':'en','年齢':'age'
 [0,1,2,3].forEach(i=>{LABELS[`事前評価${i+1}スコア`]='s'+i;LABELS[`事前評価${i+1}コメント`]='m'+i;});
 const PROMPT=`添付のPDF書類から情報を抽出し、上記の定型フォーマットのみで出力してください。推測や補完はせず、記載がない項目は空欄にしてください。`;
 const FORMAT=['氏名（カタカナ）：','氏名（英字）：','年齢：','性別：','出身地：','日本語/試験資格：','介護経験/事前研修：','推薦ポイント：','・','・',...EVALS.flatMap((n,i)=>[...(i<SCORED?[`事前評価${i+1}スコア：`]:[]),`事前評価${i+1}コメント：`])].join('\n');
-const promptText=()=>`${PROMPT.replace('上記の','下記の')}\n\n【定型フォーマット】\n${FORMAT}\n\n※事前評価の項目：${EVALS.map((n,i)=>`${i+1}=${n}`).join('、')}（スコアは1と2のみ。書類に記載がある場合のみ、1〜5の数字）`;
+const promptText=()=>`${PROMPT.replace('上記の','下記の')}\n\n【定型フォーマット】\n${FORMAT}\n\n※事前評価の項目：${EVALS.map((n,i)=>`${i+1}=${n}`).join('、')}（スコアは1〜3のみ。書類に記載がある場合のみ、1〜5の数字）`;
 function parseBulk(text){
  const out={};let key=null;
  for(const raw of text.split(/\r?\n/)){
@@ -360,7 +345,7 @@ function applyBulk(){
   }
   form.elements.namedItem(k).value=v;n++;
  }
- const blank=[0,1].filter(i=>!data['s'+i]).map(i=>i+1);
+ const blank=[0,1,2].filter(i=>!data['s'+i]).map(i=>i+1);
  const msg=n?`${n}項目を反映しました。内容を確認して「保存する」を押してください。`+(blank.length?`　評価${blank.join('・')}のスコアは入力がないため、今の値のままです。`:'')+(bad.length?`　読み取れず未反映：${bad.join('、')}（1〜5で入力）`:''):'反映できる項目がありません。ラベル行の形式を確認してください。';
  $('#bulk-msg').textContent=msg;
 }
@@ -402,7 +387,7 @@ document.addEventListener('keydown',e=>{
 render();
 </script>
  <script>
-/* mensetsu_portal.html の </body> の直前に貼り付ける（PDF出力の差し替え） */
+/* PDF出力 */
 const CONTACT=''; // PDF末尾の連絡先（例：'担当：氏名 / メール'）
 function buildPrint(){
  const c=me();
@@ -414,13 +399,13 @@ function buildPrint(){
   return `<li>${d.type==='video'?'動画':'書類'}：${x?`<a href="${E(x.open)}">${name}</a>`:`${name}（リンクなし）`}</li>`;
  }).join('');
  const points=c.points.map(p=>`<li>${E(p)}</li>`).join('');
- const evals=c.evals.map((v,i)=>i<SCORED||v.comment.trim()?`<div>${EVALS[i]}${i<SCORED?` <b>${v.score}/5</b><div class="bar">${[1,2,3,4,5].map(n=>`<i class="${n<=v.score?'on':''}"></i>`).join('')}</div>`:'<br>'}<small>${E(v.comment)}</small></div>`:'').join('');
+ const evals=c.evals.map((v,i)=>(i<SCORED&&v.score)||v.comment.trim()?`<div>${EVALS[i]}${i<SCORED&&v.score?` <b>${v.score}/5</b><div class="bar">${[1,2,3,4,5].map(n=>`<i class="${n<=v.score?'on':''}"></i>`).join('')}</div>`:'<br>'}<small>${E(v.comment)}</small></div>`:'').join('');
  const checks=CHECKS.map((q,i)=>c.checks[i]?`<tr><td>${q}</td><td>${E(c.checks[i])}</td></tr>`:'').join('');
  $('#print').innerHTML=`<h1><small>yoshida EdTech Works</small>${E(c.kana)}　面接評価シート</h1>
  <section>${c.photo?`<img class="face" src="${c.photo}" alt="顔写真">`:''}<h2>基本プロフィール</h2><div class="two">${FIELDS.map(([k,l])=>c[k]?`<div><b>${l}</b>：${E(c[k])}</div>`:'').join('')}</div></section>`
  +sec('育成担当者からの推薦ポイント',points&&`<ul>${points}</ul>`)
  +sec('自己紹介動画・提出書類',docs&&`<ul>${docs}</ul>`)
- +sec('事前適性・現場理解度サマリー',`<div class="two">${evals}</div>`)
+ +sec('事前適性・現場理解度サマリー',evals&&`<div class="two">${evals}</div>`)
  +sec('確認チェックリスト',checks&&`<table>${checks}</table>`)
  +(c.verdict||c.memo.trim()?`<section><h2>総合判定：${E(c.verdict||'未判定')}</h2><p class="memo">${E(c.memo)}</p></section>`:'')
  +`<p><small>作成日：${new Date().toLocaleDateString('ja-JP')}　作成：yoshida EdTech Works　${E(CONTACT)}<br>本資料は選考目的以外の利用・転送をご遠慮ください。</small></p>`;
